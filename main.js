@@ -183,11 +183,22 @@ const STATIONS = {
         </div>
       </div>
 
-      <div style="margin-top: 16px;">
+      <div style="margin-top: 14px;">
         <a href="Siddhant_Ranoshe_Resume.pdf" download class="pill-btn pill-primary" style="width: 100%; justify-content: center;">
           Download Full Resume (PDF) ↓
         </a>
       </div>
+
+      <form id="contact-form" class="contact-form">
+        <div class="form-heading">SEND A DIRECT MESSAGE</div>
+        <input type="text" name="name" class="form-input" placeholder="Your Name" required />
+        <input type="email" name="email" class="form-input" placeholder="Your Email" required />
+        <textarea name="message" class="form-textarea" placeholder="Message or opportunity details..." required></textarea>
+        <button id="send-msg-btn" type="submit" class="pill-btn pill-primary" style="width: 100%; justify-content: center;">
+          Send Message →
+        </button>
+        <div id="form-status" class="form-status" aria-live="polite"></div>
+      </form>
     `,
   },
 };
@@ -1429,6 +1440,45 @@ function selectStation(stationKey) {
           // ignore
         }
         showToast('Email copied: siddofficial107@gmail.com');
+      });
+    }
+
+    const contactForm = document.getElementById('contact-form');
+    const formStatus = document.getElementById('form-status');
+    const sendBtn = document.getElementById('send-msg-btn');
+    if (contactForm) {
+      contactForm.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(contactForm);
+        const payload = {
+          name: fd.get('name'),
+          email: fd.get('email'),
+          message: fd.get('message'),
+          _subject: `Portfolio Inquiry from ${fd.get('name')}`,
+        };
+        if (sendBtn) {
+          sendBtn.disabled = true;
+          sendBtn.textContent = 'Sending…';
+        }
+        try {
+          const res = await fetch('https://formsubmit.co/ajax/siddofficial107@gmail.com', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) throw new Error('Request failed');
+          contactForm.reset();
+          if (formStatus) formStatus.textContent = '✓ Message sent! Siddhant will reply soon.';
+          showToast('Message sent successfully!');
+        } catch {
+          if (formStatus) formStatus.textContent = 'Opening email client…';
+          window.location.href = `mailto:siddofficial107@gmail.com?subject=${encodeURIComponent(payload._subject)}&body=${encodeURIComponent(String(payload.message))}`;
+        } finally {
+          if (sendBtn) {
+            sendBtn.disabled = false;
+            sendBtn.textContent = 'Send Message →';
+          }
+        }
       });
     }
   }
