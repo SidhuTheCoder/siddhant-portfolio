@@ -4,16 +4,36 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Siddhant Ranoshe — 3D Interactive Desk Portfolio</title>
-  <meta name="description" content="Interactive 3D desk portfolio of Siddhant Ranoshe — Data Analyst specializing in Rossum invoice verification, data extraction, and DBR form processing." />
+  <meta name="description" content="Interactive 3D desk portfolio of Siddhant Ranoshe — Data Analyst (Rossum, DBR) &amp; 3D Web Developer (Three.js, WebGL, GSAP) from Thane West, India." />
+  <link rel="canonical" href="https://sidhuthecoder.github.io/siddhant-portfolio/" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://sidhuthecoder.github.io/siddhant-portfolio/" />
-  <meta property="og:title" content="Siddhant Ranoshe — Data Analyst | Interactive 3D Portfolio" />
-  <meta property="og:description" content="Explore Siddhant Ranoshe's 3D studio workspace: Data Analyst experience (Rossum & DBR), BCA academics, skills, and downloadable resume." />
+  <meta property="og:title" content="Siddhant Ranoshe — Data Analyst &amp; 3D Web Developer" />
+  <meta property="og:description" content="Explore Siddhant Ranoshe's interactive 3D studio workspace: Data Analyst experience (Rossum &amp; DBR), Three.js/GSAP skills, BCA academics, and downloadable resume." />
   <meta property="og:image" content="https://sidhuthecoder.github.io/siddhant-portfolio/assets/og-preview.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Siddhant Ranoshe — Data Analyst | Interactive 3D Portfolio" />
-  <meta name="twitter:description" content="Interactive 3D studio portfolio of Siddhant Ranoshe — Data Analyst specializing in Rossum invoice verification and DBR form processing." />
+  <meta name="twitter:title" content="Siddhant Ranoshe — Data Analyst &amp; 3D Web Developer" />
+  <meta name="twitter:description" content="Interactive 3D studio portfolio of Siddhant Ranoshe — Data Analyst &amp; 3D Web Developer." />
   <meta name="twitter:image" content="https://sidhuthecoder.github.io/siddhant-portfolio/assets/og-preview.png" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "name": "Siddhant Ranoshe",
+      "jobTitle": "Data Analyst & 3D Web Developer",
+      "url": "https://sidhuthecoder.github.io/siddhant-portfolio/",
+      "email": "mailto:siddofficial107@gmail.com",
+      "sameAs": [
+        "https://www.linkedin.com/in/siddhant-ranoshe-251339322"
+      ],
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Thane West",
+        "addressRegion": "Maharashtra",
+        "addressCountry": "IN"
+      }
+    }
+  </script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2318181b'/><text x='16' y='22' font-size='16' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%23d94e28'>S</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -22,7 +42,16 @@
 </head>
 <body>
   <!-- Fullscreen 3D Desk Diorama Canvas -->
-  <canvas id="desk-canvas"></canvas>
+  <canvas id="desk-canvas" role="img" aria-label="Interactive 3D desk workspace. Use the station dock below to explore Experience, Skills, Education, and Contact."></canvas>
+
+  <!-- WebGL Unavailable Fallback -->
+  <div id="webgl-fallback" class="webgl-fallback" hidden>
+    <div class="webgl-fallback-card">
+      <div class="intro-eyebrow">2D STUDIO MODE</div>
+      <h2>3D WebGL view is unavailable on this device.</h2>
+      <p>You can still explore all sections using the station dock below or download the resume PDF above.</p>
+    </div>
+  </div>
 
   <!-- Asset Loading Overlay -->
   <div id="loader-overlay" class="loader-overlay">
@@ -55,9 +84,12 @@
     </div>
   </header>
 
-  <!-- Intro Helper Card (bottom-left, compact, dismissible or unobtrusive) -->
-  <aside id="intro-card" class="intro-card">
-    <div class="intro-eyebrow">INTERACTIVE 3D WORKSPACE</div>
+  <!-- Intro Helper Card (bottom-left, compact, dismissible) -->
+  <aside id="intro-card" class="intro-card" aria-label="Workspace navigation tip">
+    <div class="intro-header-row">
+      <div class="intro-eyebrow">INTERACTIVE 3D WORKSPACE</div>
+      <button id="dismiss-intro-btn" type="button" class="intro-dismiss-btn" aria-label="Dismiss tip">✕</button>
+    </div>
     <h1 class="intro-title">Click any object on the desk to explore my work.</h1>
     <p class="intro-copy">
       Drag to orbit · Scroll to zoom · Click the <strong>Acer Nitro 5</strong>, <strong>iPad Pro</strong>, <strong>Books</strong>, or <strong>iPhone</strong>.
@@ -89,13 +121,20 @@
   </nav>
 
   <!-- Slide-out Editorial Detail Drawer -->
-  <aside id="detail-drawer" class="detail-drawer" aria-hidden="true">
+  <aside id="detail-drawer" class="detail-drawer" role="dialog" aria-modal="false" aria-labelledby="drawer-kicker" aria-hidden="true" inert>
     <div class="drawer-header">
       <span id="drawer-kicker" class="drawer-kicker">01 // EXPERIENCE</span>
       <button id="close-drawer-btn" type="button" class="close-btn" aria-label="Close panel">✕</button>
     </div>
-    <div id="drawer-body" class="drawer-body"></div>
+    <div id="drawer-body" class="drawer-body" tabindex="-1"></div>
   </aside>
+
+  <noscript>
+    <div class="noscript-banner">
+      <h1>Siddhant Ranoshe — Data Analyst &amp; 3D Web Developer</h1>
+      <p>JavaScript is required for the interactive 3D studio. You can still <a href="Siddhant_Ranoshe_Resume.pdf" download>download my Resume (PDF)</a> or email <a href="mailto:siddofficial107@gmail.com">siddofficial107@gmail.com</a>.</p>
+    </div>
+  </noscript>
 
   <div id="toast" class="toast" role="status" aria-live="polite">Email copied to clipboard!</div>
 

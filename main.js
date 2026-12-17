@@ -15,6 +15,8 @@ const loaderStatus = document.getElementById('loader-status');
 const hoverTooltip = document.getElementById('hover-tooltip');
 const tooltipLabel = document.getElementById('tooltip-label');
 const introCard = document.getElementById('intro-card');
+const dismissIntroBtn = document.getElementById('dismiss-intro-btn');
+const webglFallback = document.getElementById('webgl-fallback');
 const detailDrawer = document.getElementById('detail-drawer');
 const drawerKicker = document.getElementById('drawer-kicker');
 const drawerBody = document.getElementById('drawer-body');
@@ -22,6 +24,7 @@ const closeDrawerBtn = document.getElementById('close-drawer-btn');
 const resetViewBtn = document.getElementById('reset-view-btn');
 const dockButtons = Array.from(document.querySelectorAll('.dock-btn'));
 const toast = document.getElementById('toast');
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------------------
 // Resume Content for Interactive Stations
@@ -202,9 +205,10 @@ const STATIONS = {
 
       <form id="contact-form" class="contact-form">
         <div class="form-heading">SEND A DIRECT MESSAGE</div>
-        <input type="text" name="name" class="form-input" placeholder="Your Name" required />
-        <input type="email" name="email" class="form-input" placeholder="Your Email" required />
-        <textarea name="message" class="form-textarea" placeholder="Message or opportunity details..." required></textarea>
+        <input type="text" name="_honey" class="form-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <input type="text" name="name" class="form-input" placeholder="Your Name" maxlength="100" required />
+        <input type="email" name="email" class="form-input" placeholder="Your Email" maxlength="150" required />
+        <textarea name="message" class="form-textarea" placeholder="Message or opportunity details..." maxlength="2000" required></textarea>
         <button id="send-msg-btn" type="submit" class="pill-btn pill-primary" style="width: 100%; justify-content: center;">
           Send Message →
         </button>
@@ -249,13 +253,13 @@ function drawNitroScreen(timeSec = 0) {
   ctx.font = '18px monospace';
   ctx.fillText('DATAGAIN · LIVE', 1046, 41);
 
-  // Left: Source Invoice with animated scan line
-  ctx.fillStyle = '#faf8f4';
+  // Left: Source Invoice with animated scan line (muted matte paper tone for crisp contrast under lamp)
+  ctx.fillStyle = '#c4bdb0';
   ctx.fillRect(42, 96, 550, 582);
-  ctx.fillStyle = '#18181b';
+  ctx.fillStyle = '#111827';
   ctx.font = 'bold 26px sans-serif';
   ctx.fillText('SOURCE INVOICE #INV-4092', 74, 146);
-  ctx.fillStyle = '#71717a';
+  ctx.fillStyle = '#3f3f46';
   ctx.font = '17px monospace';
   ctx.fillText('VENDOR: ACME LOGISTICS PVT LTD', 74, 182);
 
@@ -396,15 +400,16 @@ function createAcerNitro5() {
   lidShell.position.set(0, 0.128, 0);
   lidPivot.add(lidShell);
 
+  const screenTex = createNitroScreenTexture();
   const screen = new THREE.Mesh(
     new THREE.PlaneGeometry(0.362, 0.212),
     new THREE.MeshPhysicalMaterial({
-      map: createNitroScreenTexture(),
-      emissiveMap: createNitroScreenTexture(),
+      map: screenTex,
+      emissiveMap: screenTex,
       emissive: new THREE.Color(0xffffff),
-      emissiveIntensity: 0.35,
-      roughness: 0.1,
-      clearcoat: 1.0,
+      emissiveIntensity: 0.14,
+      roughness: 0.32,
+      clearcoat: 0.35,
     })
   );
   screen.position.set(0, 0.132, 0.0052);
@@ -420,106 +425,47 @@ function createAcerNitro5() {
 }
 
 // ---------------------------------------------------------------------------
-// Racing-Style Gaming Chair Builder (Black & Crimson Bolsters + 5-Star Base)
-// ---------------------------------------------------------------------------
-function createGamingChair() {
-  const chair = new THREE.Group();
-
-  const blackLeather = new THREE.MeshStandardMaterial({ color: 0x181a1f, roughness: 0.45, metalness: 0.1 });
-  const crimsonLeather = new THREE.MeshStandardMaterial({ color: 0xb91c3b, roughness: 0.42, metalness: 0.1 });
-  const metalMat = new THREE.MeshStandardMaterial({ color: 0x22252b, roughness: 0.28, metalness: 0.85 });
-
-  // 5-Star Base + Casters
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.06, 20), metalMat);
-  hub.position.y = 0.08;
-  chair.add(hub);
-
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    const arm = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.028, 0.30, 2, 0.008), metalMat);
-    arm.position.set(Math.sin(a) * 0.15, 0.065, Math.cos(a) * 0.15);
-    arm.rotation.y = a;
-    chair.add(arm);
-
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.024, 16), metalMat);
-    wheel.rotation.z = Math.PI / 2;
-    wheel.rotation.y = a;
-    wheel.position.set(Math.sin(a) * 0.28, 0.028, Math.cos(a) * 0.28);
-    chair.add(wheel);
-  }
-
-  // Gas Lift Piston
-  const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.34, 16), metalMat);
-  piston.position.y = 0.26;
-  chair.add(piston);
-
-  // Seat Cushion + Crimson Side Bolsters
-  const seat = new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.09, 0.46, 4, 0.025), blackLeather);
-  seat.position.set(0, 0.44, 0);
-  chair.add(seat);
-
-  [-0.22, 0.22].forEach((x) => {
-    const bolster = new THREE.Mesh(new RoundedBoxGeometry(0.075, 0.11, 0.44, 3, 0.02), crimsonLeather);
-    bolster.position.set(x, 0.46, 0);
-    chair.add(bolster);
-  });
-
-  // High Racing Backrest + Crimson Wing Bolsters + Pillows
-  const backGroup = new THREE.Group();
-  backGroup.position.set(0, 0.48, 0.20);
-  backGroup.rotation.x = 0.12;
-
-  const backrest = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.72, 0.085, 4, 0.025), blackLeather);
-  backrest.position.set(0, 0.36, 0);
-  backGroup.add(backrest);
-
-  [-0.21, 0.21].forEach((x) => {
-    const sideWing = new THREE.Mesh(new RoundedBoxGeometry(0.075, 0.66, 0.11, 3, 0.02), crimsonLeather);
-    sideWing.position.set(x, 0.35, -0.02);
-    backGroup.add(sideWing);
-  });
-
-  const lumbarPillow = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.14, 0.07, 3, 0.025), crimsonLeather);
-  lumbarPillow.position.set(0, 0.15, -0.05);
-  backGroup.add(lumbarPillow);
-
-  const headPillow = new THREE.Mesh(new RoundedBoxGeometry(0.24, 0.12, 0.065, 3, 0.025), crimsonLeather);
-  headPillow.position.set(0, 0.64, -0.05);
-  backGroup.add(headPillow);
-
-  chair.add(backGroup);
-
-  // Armrests
-  [-0.27, 0.27].forEach((x) => {
-    const post = new THREE.Mesh(new RoundedBoxGeometry(0.032, 0.20, 0.04, 2, 0.008), metalMat);
-    post.position.set(x, 0.52, 0.02);
-    chair.add(post);
-
-    const pad = new THREE.Mesh(new RoundedBoxGeometry(0.075, 0.03, 0.26, 3, 0.01), blackLeather);
-    pad.position.set(x, 0.62, -0.01);
-    chair.add(pad);
-  });
-
-  return chair;
-}
-
-// ---------------------------------------------------------------------------
 // Lighting & Rendering Pipeline (Post-Processing + Adaptive DPR)
 // ---------------------------------------------------------------------------
-const renderer = new THREE.WebGLRenderer({
-  canvas,
-  antialias: true,
-  powerPreference: 'high-performance',
-});
 const isMobileViewport = () => window.innerWidth < 720;
 const getTargetDPR = () => Math.min(window.devicePixelRatio || 1, isMobileViewport() ? 1.5 : 2);
 
-renderer.setPixelRatio(getTargetDPR());
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.04;
+let renderer = null;
+let composer = null;
+let bloomPass = null;
+let controls = null;
+let isContextLost = false;
+let webglReady = false;
+
+try {
+  renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance',
+  });
+  renderer.setPixelRatio(getTargetDPR());
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.04;
+  renderer.info.autoReset = false;
+  webglReady = true;
+} catch (err) {
+  console.warn('WebGL initialization failed, falling back to 2D mode:', err);
+  if (loaderOverlay) loaderOverlay.classList.add('done');
+  if (webglFallback) webglFallback.hidden = false;
+}
+
+if (webglReady) {
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    isContextLost = true;
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    isContextLost = false;
+  });
+}
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xd8d0c3);
@@ -537,31 +483,33 @@ if (isMobileViewport()) {
 }
 
 // Post-Processing Composer: RenderPass -> Subtle UnrealBloomPass -> OutputPass
-const composer = new EffectComposer(renderer);
-const renderPass = new RenderPass(scene, camera);
-composer.addPass(renderPass);
+if (webglReady) {
+  composer = new EffectComposer(renderer);
+  const renderPass = new RenderPass(scene, camera);
+  composer.addPass(renderPass);
 
-const bloomPass = new UnrealBloomPass(
-  new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.22, // subtle bloom strength
-  0.35, // radius
-  0.90  // high threshold so only LEDs, lamp, & sunlit window bloom
-);
-composer.addPass(bloomPass);
+  bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    0.20, // subtle bloom strength
+    0.32, // radius
+    0.94  // high threshold so only LEDs, lamp, & sunlit window bloom without blowing out screen text
+  );
+  composer.addPass(bloomPass);
 
-const outputPass = new OutputPass();
-composer.addPass(outputPass);
+  const outputPass = new OutputPass();
+  composer.addPass(outputPass);
 
-const controls = new OrbitControls(camera, canvas);
-controls.enableDamping = true;
-controls.dampingFactor = 0.06;
-controls.target.copy(STATIONS.overview.target);
-controls.minDistance = 0.55;
-controls.maxDistance = 2.85;
-controls.maxPolarAngle = Math.PI * 0.47;
-controls.minPolarAngle = Math.PI * 0.12;
-controls.minAzimuthAngle = -Math.PI * 0.28;
-controls.maxAzimuthAngle = Math.PI * 0.38;
+  controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.06;
+  controls.target.copy(STATIONS.overview.target);
+  controls.minDistance = 0.55;
+  controls.maxDistance = 2.85;
+  controls.maxPolarAngle = Math.PI * 0.47;
+  controls.minPolarAngle = Math.PI * 0.12;
+  controls.minAzimuthAngle = -Math.PI * 0.28;
+  controls.maxAzimuthAngle = Math.PI * 0.38;
+}
 
 // Studio Lighting + Dedicated Lamp SpotLight + Rim Light
 const shadowRes = isMobileViewport() ? 1024 : 2048;
@@ -1052,24 +1000,38 @@ roomGroup.add(dustMotes);
 // ---------------------------------------------------------------------------
 // Loading Manager + GLTF / HDRI Loaders
 // ---------------------------------------------------------------------------
+let loaderCompleted = false;
+const completeLoading = () => {
+  if (loaderCompleted) return;
+  loaderCompleted = true;
+  if (loaderOverlay) loaderOverlay.classList.add('done');
+  playIntroAnimation();
+};
+
 const manager = new THREE.LoadingManager();
 manager.onProgress = (_url, loaded, total) => {
   const pct = Math.round((loaded / total) * 100);
   if (loaderStatus) loaderStatus.textContent = `Loading real 3D studio… ${pct}%`;
 };
-manager.onLoad = () => {
-  if (loaderOverlay) loaderOverlay.classList.add('done');
-  playIntroAnimation();
+manager.onError = (url) => {
+  console.warn('Failed to load 3D asset:', url);
+  if (loaderStatus) loaderStatus.textContent = 'Continuing with available studio assets…';
 };
+manager.onLoad = completeLoading;
 
-const pmremGenerator = new THREE.PMREMGenerator(renderer);
-new RGBELoader(manager).load('assets/studio.hdr', (hdrTexture) => {
-  hdrTexture.mapping = THREE.EquirectangularReflectionMapping;
-  scene.environment = pmremGenerator.fromEquirectangular(hdrTexture).texture;
-  scene.environmentIntensity = 0.85;
-  hdrTexture.dispose();
-  pmremGenerator.dispose();
-});
+// Safety fallback so loader never hangs indefinitely on slow/blocked networks
+setTimeout(completeLoading, 12000);
+
+if (webglReady) {
+  const pmremGenerator = new THREE.PMREMGenerator(renderer);
+  new RGBELoader(manager).load('assets/studio.hdr', (hdrTexture) => {
+    hdrTexture.mapping = THREE.EquirectangularReflectionMapping;
+    scene.environment = pmremGenerator.fromEquirectangular(hdrTexture).texture;
+    scene.environmentIntensity = 0.85;
+    hdrTexture.dispose();
+    pmremGenerator.dispose();
+  });
+}
 
 const gltfLoader = new GLTFLoader(manager);
 const interactiveGroups = [];
@@ -1199,7 +1161,7 @@ function normalizeAndPlace(model, { targetSize, axis = 'max', x = 0, y = 0, z = 
   STATIONS.skills.target.set(-0.46, deskY + 0.04, 0.08);
   STATIONS.education.target.set(0.55, deskY + 0.12, -0.18);
   STATIONS.contact.target.set(0.36, deskY + 0.04, 0.16);
-  controls.target.copy(STATIONS.overview.target);
+  if (controls) controls.target.copy(STATIONS.overview.target);
 
   // Textured Pebbled Leather Desk Mat with Crimson Stitched Trim
   const leatherTex = createLeatherMatTextures();
@@ -1354,9 +1316,8 @@ let chairWrapper = null;
 let plantWrapper = null;
 let isDraggingChair = false;
 let hoveredStation = null;
-let isTransitioning = false;
-let targetCamPos = STATIONS.overview.camPos.clone();
-let targetLookAt = STATIONS.overview.target.clone();
+let introDismissed = false;
+let lastFocusedBeforeDrawer = null;
 
 function showToast(msg) {
   if (!toast) return;
@@ -1368,18 +1329,22 @@ function showToast(msg) {
 let activeCamTween = null;
 
 function playIntroAnimation() {
-  const endPos = STATIONS.overview.camPos.clone();
-  if (isMobileViewport()) endPos.multiplyScalar(1.38);
+  if (prefersReducedMotion) return;
 
-  camera.position.set(endPos.x + 0.75, endPos.y + 0.55, endPos.z + 0.75);
-  if (activeCamTween) activeCamTween.kill();
-  activeCamTween = gsap.to(camera.position, {
-    x: endPos.x,
-    y: endPos.y,
-    z: endPos.z,
-    duration: 1.65,
-    ease: 'power3.out',
-  });
+  if (webglReady) {
+    const endPos = STATIONS.overview.camPos.clone();
+    if (isMobileViewport()) endPos.multiplyScalar(1.38);
+
+    camera.position.set(endPos.x + 0.75, endPos.y + 0.55, endPos.z + 0.75);
+    if (activeCamTween) activeCamTween.kill();
+    activeCamTween = gsap.to(camera.position, {
+      x: endPos.x,
+      y: endPos.y,
+      z: endPos.z,
+      duration: 1.65,
+      ease: 'power3.out',
+    });
+  }
 
   gsap.from('.topbar, .intro-card, .station-dock', {
     y: 18,
@@ -1395,52 +1360,73 @@ function selectStation(stationKey) {
   const st = STATIONS[stationKey];
   if (!st) return;
 
-  const endPos = st.camPos.clone();
-  if (isMobileViewport() && stationKey === 'overview') {
-    endPos.multiplyScalar(1.38);
-  }
+  if (webglReady && controls) {
+    const endPos = st.camPos.clone();
+    if (isMobileViewport() && stationKey === 'overview') {
+      endPos.multiplyScalar(1.38);
+    }
 
-  if (activeCamTween) activeCamTween.kill();
-  activeCamTween = gsap.timeline()
-    .to(camera.position, {
-      x: endPos.x,
-      y: endPos.y,
-      z: endPos.z,
-      duration: 1.1,
-      ease: 'power3.inOut',
-    }, 0)
-    .to(controls.target, {
-      x: st.target.x,
-      y: st.target.y,
-      z: st.target.z,
-      duration: 1.1,
-      ease: 'power3.inOut',
-    }, 0);
+    const tweenDur = prefersReducedMotion ? 0 : 1.1;
+    if (activeCamTween) activeCamTween.kill();
+    activeCamTween = gsap.timeline()
+      .to(camera.position, {
+        x: endPos.x,
+        y: endPos.y,
+        z: endPos.z,
+        duration: tweenDur,
+        ease: 'power3.inOut',
+      }, 0)
+      .to(controls.target, {
+        x: st.target.x,
+        y: st.target.y,
+        z: st.target.z,
+        duration: tweenDur,
+        ease: 'power3.inOut',
+      }, 0);
 
-  // Subtle tactile pop on clicked 3D object
-  const targetGroup = interactiveGroups.find((g) => g.userData.station === stationKey);
-  if (targetGroup) {
-    gsap.fromTo(
-      targetGroup.scale,
-      { x: 1, y: 1, z: 1 },
-      { x: 1.035, y: 1.035, z: 1.035, duration: 0.18, yoyo: true, repeat: 1, ease: 'power2.out' }
-    );
+    // Subtle tactile pop on clicked 3D object
+    if (!prefersReducedMotion) {
+      const targetGroup = interactiveGroups.find((g) => g.userData.station === stationKey);
+      if (targetGroup) {
+        gsap.fromTo(
+          targetGroup.scale,
+          { x: 1, y: 1, z: 1 },
+          { x: 1.035, y: 1.035, z: 1.035, duration: 0.18, yoyo: true, repeat: 1, ease: 'power2.out' }
+        );
+      }
+    }
   }
 
   dockButtons.forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.station === stationKey);
+    const isActive = btn.dataset.station === stationKey;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-current', isActive ? 'true' : 'false');
+    if (isActive && isMobileViewport()) {
+      btn.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
+    }
   });
 
   if (stationKey === 'overview') {
     detailDrawer.classList.remove('open');
     detailDrawer.setAttribute('aria-hidden', 'true');
-    introCard.classList.remove('hidden');
+    detailDrawer.setAttribute('inert', '');
+    if (!introDismissed) introCard.classList.remove('hidden');
+    if (lastFocusedBeforeDrawer && typeof lastFocusedBeforeDrawer.focus === 'function') {
+      lastFocusedBeforeDrawer.focus({ preventScroll: true });
+      lastFocusedBeforeDrawer = null;
+    }
   } else {
+    if (!detailDrawer.classList.contains('open')) {
+      lastFocusedBeforeDrawer = document.activeElement;
+    }
     introCard.classList.add('hidden');
     drawerKicker.textContent = st.kicker;
     drawerBody.innerHTML = st.html;
+    detailDrawer.removeAttribute('inert');
     detailDrawer.classList.add('open');
     detailDrawer.setAttribute('aria-hidden', 'false');
+    drawerBody.scrollTop = 0;
+    drawerBody.focus({ preventScroll: true });
 
     const copyBtn = document.getElementById('drawer-copy-email');
     if (copyBtn) {
@@ -1461,15 +1447,32 @@ function selectStation(stationKey) {
       contactForm.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const fd = new FormData(contactForm);
+        if (String(fd.get('_honey') || '').trim() !== '') return;
+
+        const name = String(fd.get('name') || '').trim();
+        const email = String(fd.get('email') || '').trim();
+        const message = String(fd.get('message') || '').trim();
+        if (!name || !email || !message) {
+          if (formStatus) {
+            formStatus.dataset.state = 'error';
+            formStatus.textContent = 'Please fill in all fields before sending.';
+          }
+          return;
+        }
+
         const payload = {
-          name: fd.get('name'),
-          email: fd.get('email'),
-          message: fd.get('message'),
-          _subject: `Portfolio Inquiry from ${fd.get('name')}`,
+          name,
+          email,
+          message,
+          _subject: `Portfolio Inquiry from ${name}`,
         };
         if (sendBtn) {
           sendBtn.disabled = true;
           sendBtn.textContent = 'Sending…';
+        }
+        if (formStatus) {
+          formStatus.dataset.state = '';
+          formStatus.textContent = '';
         }
         try {
           const res = await fetch('https://formsubmit.co/ajax/siddofficial107@gmail.com', {
@@ -1479,11 +1482,17 @@ function selectStation(stationKey) {
           });
           if (!res.ok) throw new Error('Request failed');
           contactForm.reset();
-          if (formStatus) formStatus.textContent = '✓ Message sent! Siddhant will reply soon.';
+          if (formStatus) {
+            formStatus.dataset.state = 'success';
+            formStatus.textContent = '✓ Message sent! Siddhant will reply soon.';
+          }
           showToast('Message sent successfully!');
         } catch {
-          if (formStatus) formStatus.textContent = 'Opening email client…';
-          window.location.href = `mailto:siddofficial107@gmail.com?subject=${encodeURIComponent(payload._subject)}&body=${encodeURIComponent(String(payload.message))}`;
+          if (formStatus) {
+            formStatus.dataset.state = 'error';
+            const mailtoHref = `mailto:siddofficial107@gmail.com?subject=${encodeURIComponent(payload._subject)}&body=${encodeURIComponent(message)}`;
+            formStatus.innerHTML = `Could not send directly. <a href="${mailtoHref}" style="color:inherit;text-decoration:underline;">Send via email app →</a>`;
+          }
         } finally {
           if (sendBtn) {
             sendBtn.disabled = false;
@@ -1495,6 +1504,13 @@ function selectStation(stationKey) {
   }
 }
 
+if (dismissIntroBtn) {
+  dismissIntroBtn.addEventListener('click', () => {
+    introDismissed = true;
+    introCard.classList.add('hidden');
+  });
+}
+
 dockButtons.forEach((btn) => {
   btn.addEventListener('click', () => selectStation(btn.dataset.station));
 });
@@ -1502,13 +1518,16 @@ closeDrawerBtn.addEventListener('click', () => selectStation('overview'));
 resetViewBtn.addEventListener('click', () => selectStation('overview'));
 
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') selectStation('overview');
+  if (e.key === 'Escape' && detailDrawer.classList.contains('open')) {
+    selectStation('overview');
+  }
 });
 
-controls.addEventListener('start', () => {
-  isTransitioning = false;
-  if (activeCamTween) activeCamTween.kill();
-});
+if (controls) {
+  controls.addEventListener('start', () => {
+    if (activeCamTween) activeCamTween.kill();
+  });
+}
 
 let pointerDownPos = { x: 0, y: 0 };
 
@@ -1591,6 +1610,7 @@ canvas.addEventListener('pointerup', (e) => {
 });
 
 window.addEventListener('resize', () => {
+  if (!webglReady || !renderer || !composer || !bloomPass) return;
   camera.fov = isMobileViewport() ? 48 : 38;
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
@@ -1612,33 +1632,45 @@ roomGroup.traverse((obj) => {
 // Animation Loop
 // ---------------------------------------------------------------------------
 let lastScreenDraw = 0;
+let prevFrameTime = performance.now();
 
 function animate() {
+  if (!webglReady) return;
   requestAnimationFrame(animate);
+  if (document.hidden || isContextLost) {
+    prevFrameTime = performance.now();
+    return;
+  }
+
   const now = performance.now();
+  const dt = Math.min((now - prevFrameTime) * 0.001, 0.1);
+  prevFrameTime = now;
   const sec = now * 0.001;
   const t = now * 0.0002;
 
   // Live animated Rossum -> DBR verification console on Acer Nitro 5 (~8 FPS)
-  if (now - lastScreenDraw > 125) {
+  if (!prefersReducedMotion && now - lastScreenDraw > 125) {
     drawNitroScreen(sec);
     lastScreenDraw = now;
   }
 
-  // Gentle breeze sway on potted plant & subtle lamp warmth pulse
-  if (plantWrapper) {
-    plantWrapper.rotation.z = Math.sin(sec * 1.1) * 0.015;
-    plantWrapper.rotation.x = Math.cos(sec * 0.85) * 0.01;
+  if (!prefersReducedMotion) {
+    // Gentle breeze sway on potted plant & subtle lamp warmth pulse
+    if (plantWrapper) {
+      plantWrapper.rotation.z = Math.sin(sec * 1.1) * 0.015;
+      plantWrapper.rotation.x = Math.cos(sec * 0.85) * 0.01;
+    }
+    lampSpot.intensity = 6.5 + Math.sin(sec * 2.4) * 0.35;
+
+    dustMotes.rotation.y = Math.sin(t) * 0.06;
+    dustMotes.position.y = Math.sin(t * 2.1) * 0.02;
   }
-  lampSpot.intensity = 6.5 + Math.sin(sec * 2.4) * 0.35;
 
-  dustMotes.rotation.y = Math.sin(t) * 0.06;
-  dustMotes.position.y = Math.sin(t * 2.1) * 0.02;
-
+  const hoverLerp = prefersReducedMotion ? 1 : 1 - Math.exp(-12 * dt);
   interactiveGroups.forEach((grp) => {
     const isHovered = grp.userData.station === hoveredStation;
     const targetY = grp.userData.baseY + (isHovered ? 0.025 : 0);
-    grp.position.y += (targetY - grp.position.y) * 0.14;
+    grp.position.y += (targetY - grp.position.y) * hoverLerp;
   });
 
   controls.update();
@@ -1648,6 +1680,7 @@ function animate() {
   camera.position.z = THREE.MathUtils.clamp(camera.position.z, -0.55, 3.4);
   camera.position.y = THREE.MathUtils.clamp(camera.position.y, 0.35, 3.2);
 
+  renderer.info.reset();
   composer.render();
   window.__PORTFOLIO_STATS__ = {
     drawCalls: renderer.info.render.calls,
@@ -1655,4 +1688,6 @@ function animate() {
   };
 }
 
-animate();
+if (webglReady) {
+  animate();
+}

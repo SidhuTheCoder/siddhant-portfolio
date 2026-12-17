@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sidhuthecoder.github.io/siddhant-portfolio/sitemap.xml
