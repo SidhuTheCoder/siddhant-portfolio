@@ -96,6 +96,17 @@ const STATIONS = {
       </div>
 
       <div class="entry-card">
+        <div class="entry-role">Creative &amp; 3D Web Development</div>
+        <div class="chip-row">
+          <span class="chip">Three.js</span>
+          <span class="chip">WebGL</span>
+          <span class="chip">GSAP</span>
+          <span class="chip">PBR &amp; GLTF / GLB</span>
+          <span class="chip">HTML / CSS / JavaScript</span>
+        </div>
+      </div>
+
+      <div class="entry-card">
         <div class="entry-role">Communication &amp; Languages</div>
         <div class="chip-row">
           <span class="chip">Customer Communication</span>
