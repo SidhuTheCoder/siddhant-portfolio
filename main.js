@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
+import * as CANNON from 'cannon-es';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
@@ -853,6 +854,45 @@ function createOakFloorTexture() {
 }
 
 // ---------------------------------------------------------------------------
+// Physics Simulation System (cannon-es Rigid Bodies + Chair Momentum)
+// ---------------------------------------------------------------------------
+const physicsWorld = new CANNON.World({
+  gravity: new CANNON.Vec3(0, -9.82, 0),
+});
+physicsWorld.broadphase = new CANNON.SAPBroadphase(physicsWorld);
+physicsWorld.allowSleep = true;
+
+const defaultPhysMat = new CANNON.Material('default');
+const bouncyPhysMat = new CANNON.Material('bouncy');
+physicsWorld.addContactMaterial(
+  new CANNON.ContactMaterial(defaultPhysMat, defaultPhysMat, { friction: 0.45, restitution: 0.25 })
+);
+physicsWorld.addContactMaterial(
+  new CANNON.ContactMaterial(defaultPhysMat, bouncyPhysMat, { friction: 0.3, restitution: 0.62 })
+);
+
+// Static Floor Plane (y = 0)
+const floorBody = new CANNON.Body({ mass: 0, material: defaultPhysMat });
+floorBody.addShape(new CANNON.Plane());
+floorBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
+physicsWorld.addBody(floorBody);
+
+// Static Back & Left Walls
+const backWallBody = new CANNON.Body({ mass: 0, material: defaultPhysMat });
+backWallBody.addShape(new CANNON.Box(new CANNON.Vec3(5, 3, 0.06)));
+backWallBody.position.set(0.4, 2.5, -0.92);
+physicsWorld.addBody(backWallBody);
+
+const leftWallBody = new CANNON.Body({ mass: 0, material: defaultPhysMat });
+leftWallBody.addShape(new CANNON.Box(new CANNON.Vec3(0.06, 3, 5)));
+leftWallBody.position.set(-1.95, 2.5, 1.5);
+physicsWorld.addBody(leftWallBody);
+
+const physicsPairs = []; // { mesh, body }
+const physicsMeshes = [];
+const chairVel = new THREE.Vector2(0, 0);
+
+// ---------------------------------------------------------------------------
 // Architectural Studio Room (Hardwood Floor, Accent Wall, Wood Slats, Window)
 // ---------------------------------------------------------------------------
 const roomGroup = new THREE.Group();
@@ -1171,6 +1211,49 @@ function normalizeAndPlace(model, { targetSize, axis = 'max', x = 0, y = 0, z = 
 
   const deskY = deskH;
 
+  // Static Physics Collider for Modern Walnut Desk Surface + Invisible Low Edge Rails
+  const deskBody = new CANNON.Body({ mass: 0, material: defaultPhysMat });
+  deskBody.addShape(new CANNON.Box(new CANNON.Vec3(deskW / 2, topThick / 2, deskD / 2)));
+  deskBody.position.set(0, deskH - topThick / 2, 0);
+  physicsWorld.addBody(deskBody);
+
+  // Subtle physical desk props (2 Data Cubes + 1 Brass Sphere) with real gravity & bounce
+  const physCubeGeo = new RoundedBoxGeometry(0.048, 0.048, 0.048, 2, 0.008);
+  const physSpecs = [
+    { pos: [-0.66, deskY + 0.14, 0.24], color: 0xd94e28, type: 'box' },
+    { pos: [-0.59, deskY + 0.22, 0.20], color: 0x1e3a5f, type: 'box' },
+    { pos: [0.68, deskY + 0.18, 0.24], color: 0xd4a64a, type: 'sphere' },
+  ];
+
+  physSpecs.forEach((spec, idx) => {
+    const isSphere = spec.type === 'sphere';
+    const mesh = new THREE.Mesh(
+      isSphere ? new THREE.SphereGeometry(0.026, 24, 24) : physCubeGeo,
+      new THREE.MeshStandardMaterial({
+        color: spec.color,
+        roughness: isSphere ? 0.22 : 0.38,
+        metalness: isSphere ? 0.88 : 0.15,
+      })
+    );
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.userData.physicsIndex = idx;
+    scene.add(mesh);
+
+    const body = new CANNON.Body({
+      mass: 0.25,
+      material: bouncyPhysMat,
+      linearDamping: 0.18,
+      angularDamping: 0.25,
+    });
+    body.addShape(isSphere ? new CANNON.Sphere(0.026) : new CANNON.Box(new CANNON.Vec3(0.024, 0.024, 0.024)));
+    body.position.set(spec.pos[0], spec.pos[1], spec.pos[2]);
+    physicsWorld.addBody(body);
+
+    physicsPairs.push({ mesh, body });
+    physicsMeshes.push(mesh);
+  });
+
   // Update camera focus targets to exact desk height
   STATIONS.overview.target.set(0, deskY + 0.06, -0.02);
   STATIONS.experience.target.set(0, deskY + 0.12, -0.05);
@@ -1476,12 +1559,25 @@ canvas.addEventListener('pointermove', (e) => {
 
   if (isDraggingChair && chairWrapper && raycaster.ray.intersectPlane(floorPlane, dragIntersect)) {
     const prevX = chairWrapper.position.x;
+    const prevZ = chairWrapper.position.z;
     const nextX = THREE.MathUtils.clamp(dragIntersect.x + chairDragOffset.x, -1.35, 1.45);
     const nextZ = THREE.MathUtils.clamp(dragIntersect.z + chairDragOffset.z, 0.50, 1.65);
+    chairVel.set(nextX - prevX, nextZ - prevZ);
     chairWrapper.position.x = nextX;
     chairWrapper.position.z = nextZ;
     chairWrapper.rotation.y += (nextX - prevX) * 0.45;
     hoverTooltip.classList.remove('visible');
+    return;
+  }
+
+  const physHits = raycaster.intersectObjects(physicsMeshes, false);
+  if (physHits.length > 0) {
+    hoveredStation = null;
+    canvas.style.cursor = 'pointer';
+    tooltipLabel.textContent = 'Click to Impulse (Physics)';
+    hoverTooltip.style.left = `${e.clientX}px`;
+    hoverTooltip.style.top = `${e.clientY}px`;
+    hoverTooltip.classList.add('visible');
     return;
   }
 
@@ -1524,8 +1620,23 @@ canvas.addEventListener('pointerup', (e) => {
     return;
   }
   const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-  if (dist < 6 && hoveredStation) {
-    selectStation(hoveredStation);
+  if (dist < 6) {
+    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const physHits = raycaster.intersectObjects(physicsMeshes, false);
+    if (physHits.length > 0) {
+      const idx = physHits[0].object.userData.physicsIndex;
+      const body = physicsPairs[idx]?.body;
+      if (body) {
+        body.wakeUp();
+        body.applyImpulse(new CANNON.Vec3((Math.random() - 0.5) * 0.5, 1.15, (Math.random() - 0.5) * 0.5));
+      }
+      return;
+    }
+    if (hoveredStation) {
+      selectStation(hoveredStation);
+    }
   }
 });
 
@@ -1551,12 +1662,37 @@ roomGroup.traverse((obj) => {
 // Animation Loop
 // ---------------------------------------------------------------------------
 let lastScreenDraw = 0;
+let lastPhysTime = performance.now();
 
 function animate() {
   requestAnimationFrame(animate);
   const now = performance.now();
+  const dt = Math.min((now - lastPhysTime) * 0.001, 0.05);
+  lastPhysTime = now;
   const sec = now * 0.001;
   const t = now * 0.0002;
+
+  // Step cannon-es physics world & sync meshes
+  physicsWorld.step(1 / 60, dt, 3);
+  for (let i = 0; i < physicsPairs.length; i++) {
+    const { mesh, body } = physicsPairs[i];
+    mesh.position.copy(body.position);
+    mesh.quaternion.copy(body.quaternion);
+    // Reset onto desk if knocked off edge
+    if (body.position.y < 0.1) {
+      body.position.set(i === 2 ? 0.68 : -0.64, 0.95, 0.22);
+      body.velocity.set(0, 0, 0);
+      body.angularVelocity.set(0, 0, 0);
+    }
+  }
+
+  // Chair momentum coasting & damping after release
+  if (!isDraggingChair && chairWrapper && chairVel.lengthSq() > 0.000001) {
+    chairWrapper.position.x = THREE.MathUtils.clamp(chairWrapper.position.x + chairVel.x, -1.35, 1.45);
+    chairWrapper.position.z = THREE.MathUtils.clamp(chairWrapper.position.z + chairVel.y, 0.50, 1.65);
+    chairWrapper.rotation.y += chairVel.x * 0.35;
+    chairVel.multiplyScalar(0.90);
+  }
 
   // Live animated Rossum -> DBR verification console on Acer Nitro 5 (~8 FPS)
   if (now - lastScreenDraw > 125) {
